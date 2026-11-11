@@ -60,12 +60,12 @@ jobs:
     timeout-minutes: 12
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # go.mod uses `replace ../txid-bot-framework` (local dev convention).
       # Check the framework out as a sibling so the GHA build resolves it.
       - name: Checkout framework
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: bc1qwerty/txid-bot-framework
           path: txid-bot-framework-checkout
@@ -83,7 +83,7 @@ jobs:
         run: echo "sha=$(git -C ../txid-bot-framework rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           # ⚠ 2026-09-16: '1.24' → '1.26'. 선언이 **거짓이었고 그 대가가 실제 취약점이었다.**
           #   go.mod 가 `go 1.25.0` 이라 Go 가 자동 승격해 실제로는 go1.25.0 으로 빌드됐다
@@ -105,10 +105,10 @@ jobs:
         # 새 코드를 그대로 실행한다 — 봇 시크릿이 있는 잡에서 돈다.
         # 고정한 SHA 는 **고정 시점에 그 태그가 가리키던 바로 그 커밋**이라 동작은 달라지지 않는다.
         # ⚠핀은 저절로 갱신되지 않는다. 가끔 사람이 확인할 것(세 줄):
-        #   gh api repos/browser-actions/setup-chrome/git/ref/tags/v1 --jq .object.sha
+        #   gh api repos/browser-actions/setup-chrome/commits/v2.2.0 --jq .sha
         #   gh api repos/browser-actions/setup-chrome/releases/latest --jq .tag_name
         #   (태그가 옮겨졌으면 위 SHA 가 아래 핀과 달라진다)
-        uses: browser-actions/setup-chrome@c785b87e244131f27c9f19c1a33e2ead956ab7ce # v1
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
         with:
           chrome-version: stable
 
@@ -133,7 +133,7 @@ jobs:
       # was effectively an empty DB and dedup was silently disabled —
       # the bot redispatched up to 10 kosha_* items every 30 minutes).
       - name: Restore framework DB cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           # 🔴 **`path` 를 바꾸면 기존 캐시가 전부 무효가 된다.** actions/cache 는 경로 목록을
           #   캐시 «버전» 해시에 넣으므로, 목록이 달라진 순간 restore-keys 가 옛 캐시를 못 찾는다.
@@ -248,7 +248,7 @@ jobs:
 
       - name: Save framework DB cache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           # ⚠ restore 와 같은 목록이어야 한다 — 한쪽만 고치면 사이드카가 저장은 되는데
           #   복원이 안 되거나 그 반대가 된다.
