@@ -33,13 +33,6 @@ on:
 permissions:
   contents: read
 
-# Opt the Node-20 actions (checkout, cache, setup-go, setup-chrome) into the
-# Node 24 runtime ahead of the 2026-06-02 forced cutover. Cleaner than bumping
-# each action major one by one — actions/cache and browser-actions/setup-chrome
-# have no Node-24 release yet, so this env var covers them all at once.
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
 # ⚠**동시 실행을 막아야 한다.** 이 워크플로는 dedup DB 를 캐시에서 restore 하고 끝에
 #   save 한다 — 두 실행이 겹치면 늦게 끝난 쪽이 상대의 seen 기록을 덮어써 **이미 보낸
 #   공지를 다시 보내거나 새 공지를 조용히 삼킨다.** 2026-09-15 에 맥 launchd 디스패처를
