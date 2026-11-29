@@ -27,7 +27,7 @@ const (
 	// dedupRetain 은 bot_seen/bot_sent 보존기간이다. 프레임워크 기본값 90일은
 	// 소스 목록의 수명보다 짧았다: MOEL 공지·KOSHA 자료실은 12개월치를 계속
 	// 노출하므로, 90일이 지나 dedup 행이 지워지면 **그대로 남아 있는 목록의
-	// 옛 글이 신규로 다시 잡혀 재발송**된다. 2026-09-15 실측으로 터졌다 —
+	// 옛 글이 신규로 다시 잡혀 재발송**된다. 2026-09-15 실측으로 터졌다.
 	// 정리가 194행을 지우고 이미 보낸 월간지 백호 9건이 재발송됐다.
 	// 보존은 소스 수명보다 길어야 한다. food-recall 이 같은 이유로 2년을 쓴다.
 	dedupRetain = 2 * 365 * 24 * time.Hour
@@ -41,7 +41,7 @@ const (
 
 // SafetyFormatter renders a safety notice as Telegram HTML plus a
 // plain-text variant for channels (Naver Band) that can't parse HTML.
-// The output is intentionally minimal — title + link only. Any LLM-
+// The output is intentionally minimal, title + link only. Any LLM-
 // generated commentary has been removed: it kept hallucinating
 // project-relevance ("직접 영향 없음 …") on unrelated notices, which
 // the channel owner explicitly does not want.
@@ -64,7 +64,7 @@ func (f *SafetyFormatter) Format(item core.Item) core.Message {
 		// on it; the title alone says almost nothing. Carrying the bytes
 		// through makes Telegram render the notice inline instead of
 		// forcing a click through to KOSHA's list page. Sources without
-		// an image are unaffected — the notifier falls back to text.
+		// an image are unaffected, the notifier falls back to text.
 		ImageData: item.ImageData,
 		ImageName: item.ImageName,
 		// 자료실 항목(OPS·소책자)은 본문이 PDF다. 제목만 보내면 매번 KOSHA
@@ -132,9 +132,9 @@ func main() {
 	defer func() {
 		// One-shot runs never reach the daemon-only runCleanup (bot.Run starts
 		// it; we only call PollOnce), so prune old dedup rows here with the same
-		// dedupRetain the Config below declares — **이 호출이 이 봇의 유일한
+		// dedupRetain the Config below declares, **이 호출이 이 봇의 유일한
 		// 정리 경로다.** Config 쪽만 고치면 아무 효과가 없다. Must run *before*
-		// the checkpoint — otherwise the DELETEs stay in the -wal sidecar that
+		// the checkpoint, otherwise the DELETEs stay in the -wal sidecar that
 		// GHA's cache drops.
 		if err := st.Cleanup(dedupRetain); err != nil {
 			log.Printf("store cleanup warning: %v", err)
@@ -150,7 +150,7 @@ func main() {
 		_ = st.Subscribe(config.TelegramChatID)
 	}
 
-	// seen 은 (site, postID) 가 이미 bot_seen 에 있는지 본다 — 크롤러는
+	// seen 은 (site, postID) 가 이미 bot_seen 에 있는지 본다. 크롤러는
 	// 첨부 다운로드를 건너뛰는 데, 어댑터는 kosha 키 전환 심에 쓴다. 조회
 	// 실패는 "안 봄"으로 두는데, 그런 항목은 프레임워크의 IsSeen 도 같은
 	// 이유로 실패해 dispatch 없이 건너뛰므로 오발송으로 이어지지 않는다.
@@ -178,7 +178,7 @@ func main() {
 		log.Printf("skipping crawler: %s", c.SiteName())
 	}
 	if len(crawlers) == 0 {
-		log.Println("no crawlers selected — nothing to do")
+		log.Println("no crawlers selected, nothing to do")
 		return
 	}
 
@@ -188,7 +188,7 @@ func main() {
 	}
 	multiSource := core.NewMultiSource(sources...)
 
-	// Multi-channel notifier — Telegram (HTML) and Band (plain-text).
+	// Multi-channel notifier, Telegram (HTML) and Band (plain-text).
 	// MultiNotifier reports success if at least one channel delivered,
 	// so a Band outage no longer causes Telegram duplicates next poll.
 	var notifiers []core.Notifier
@@ -207,7 +207,7 @@ func main() {
 	}
 	multiNotifier := core.NewMultiNotifier(notifiers...)
 	// 부분 실패(예: 텔레그램만 강퇴되고 밴드는 성공)는 Send 가 nil 을 돌려줘
-	// Runner 의 OnError·영구수신자 가드에 절대 닿지 않는다 — 허브 로그로
+	// Runner 의 OnError·영구수신자 가드에 절대 닿지 않는다. 허브 로그로
 	// 승격해 표면화한다. 영구 판정(IsPermanentRecipient)은 채널이 스스로
 	// 회복하지 못하니 메시지에 구별해 남긴다.
 	multiNotifier.OnPartialFailure = func(name string, err error) {
@@ -216,7 +216,7 @@ func main() {
 			kind = "영구"
 		}
 		_ = notifyhub.LogPush("safety-alarm-bot", "error",
-			logsafe.Mask(fmt.Sprintf("채널 부분 실패(%s, %s): %v — 다른 채널은 성공해 재발송 없음", name, kind, err)), "")
+			logsafe.Mask(fmt.Sprintf("채널 부분 실패(%s, %s): %v, 다른 채널은 성공해 재발송 없음", name, kind, err)), "")
 	}
 
 	runner := bot.New(bot.Config{
@@ -241,7 +241,7 @@ func main() {
 		},
 		OnError: func(err error) {
 			// 텔레그램 오류는 *url.Error 로 토큰이 든 URL 을 담을 수 있다.
-			// 허브로 나가기 전에 토큰 형태를 원천에서 가린다 — 외부 sed
+			// 허브로 나가기 전에 토큰 형태를 원천에서 가린다. 외부 sed
 			// 파이프 없이도 평문 토큰이 프로세스 밖으로 안 나가게.
 			_ = notifyhub.LogPush("safety-alarm-bot", "error", logsafe.Mask(err.Error()), "")
 		},

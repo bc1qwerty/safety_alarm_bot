@@ -160,7 +160,7 @@ const httpMaxAttempts = 3
 // on HTTP 200 OK. It retries transport errors (client.Do failures), 5xx, and
 // 429 up to httpMaxAttempts with linear backoff (attempt*2s), mirroring
 // moel.go. Other 4xx are returned immediately. newReq is invoked fresh every
-// attempt so a POST body — consumed the moment it is first sent — is rebuilt
+// attempt so a POST body, consumed the moment it is first sent, is rebuilt
 // each time; a GET builder can just return the same request. On success the
 // caller owns resp.Body.
 func doWithRetry(client *http.Client, tag string, newReq func() (*http.Request, error)) (*http.Response, error) {
@@ -185,7 +185,7 @@ func doWithRetry(client *http.Client, tag string, newReq func() (*http.Request, 
 		}
 		resp.Body.Close()
 		if attempt < httpMaxAttempts && (resp.StatusCode >= 500 || resp.StatusCode == http.StatusTooManyRequests) {
-			log.Printf("%s HTTP %d (attempt %d/%d) — retrying", tag, resp.StatusCode, attempt, httpMaxAttempts)
+			log.Printf("%s HTTP %d (attempt %d/%d), retrying", tag, resp.StatusCode, attempt, httpMaxAttempts)
 			lastErr = fmt.Errorf("HTTP %d", resp.StatusCode)
 			time.Sleep(time.Duration(attempt) * 2 * time.Second)
 			continue
@@ -340,7 +340,7 @@ func (c *KoshaArchiveCrawler) downloadBlob(atcflNo string, seq int) []byte {
 	}
 	defer resp.Body.Close()
 
-	// 서버가 신고한 크기(AtcflSz)를 그대로 믿지 않는다 — 상한+1 로 잘라 읽고
+	// 서버가 신고한 크기(AtcflSz)를 그대로 믿지 않는다. 상한+1 로 잘라 읽고
 	// 실제로 넘치면 버린다.
 	data, err := io.ReadAll(io.LimitReader(resp.Body, tgFileLimit+1))
 	if err != nil {
@@ -348,7 +348,7 @@ func (c *KoshaArchiveCrawler) downloadBlob(atcflNo string, seq int) []byte {
 		return nil
 	}
 	if int64(len(data)) > tgFileLimit {
-		log.Printf("[%s] file exceeds telegram size limit — skipping attachment", c.Name)
+		log.Printf("[%s] file exceeds telegram size limit, skipping attachment", c.Name)
 		return nil
 	}
 	return data

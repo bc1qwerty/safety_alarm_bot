@@ -76,7 +76,7 @@ func TestAdapter_AccidentImageRidesAlong(t *testing.T) {
 	if string(items[0].ImageData) != string(pngBytes) {
 		t.Errorf("image bytes were dropped on the way to the framework Item")
 	}
-	// The extension is sniffed, not assumed — Telegram infers the upload's
+	// The extension is sniffed, not assumed, Telegram infers the upload's
 	// MIME type from it.
 	if items[0].ImageName != "kosha_accident-837.png" {
 		t.Errorf("image name = %q, want kosha_accident-837.png", items[0].ImageName)
@@ -129,7 +129,7 @@ func TestAdapter_LegacyKeyShimSuppressesOldSeen(t *testing.T) {
 }
 
 func TestAdapter_LegacyKeyShimKeepsNewKeySeenItems(t *testing.T) {
-	// 새 키로 이미 seen 인 항목은 옛 키와 무관하게 그대로 내보낸다 —
+	// 새 키로 이미 seen 인 항목은 옛 키와 무관하게 그대로 내보낸다.
 	// dedup 판정은 프레임워크 몫이고, 심은 «새 키가 모르는» 항목에만 낀다.
 	c := &stubCrawler{
 		name: "kosha",
@@ -150,13 +150,13 @@ func TestAdapter_LegacyKeyShimKeepsNewKeySeenItems(t *testing.T) {
 
 func TestAdapter_NoLegacyIDMeansNoShim(t *testing.T) {
 	// LegacyPostID 가 없는 크롤러(모든 비 kosha 소스)는 심의 영향을 받지
-	// 않는다 — 옛 키 조회 자체가 일어나면 안 된다.
+	// 않는다. 옛 키 조회 자체가 일어나면 안 된다.
 	c := &stubCrawler{
 		name:  "moel",
 		posts: []crawler.Post{{PostID: "7", Title: "t", URL: "u"}},
 	}
 	seen := func(site, postID string) bool {
-		t.Errorf("seen consulted for %s:%s — LegacyPostID 없는 포스트는 조회하지 않아야 한다", site, postID)
+		t.Errorf("seen consulted for %s:%s, LegacyPostID 없는 포스트는 조회하지 않아야 한다", site, postID)
 		return false
 	}
 

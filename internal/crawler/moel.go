@@ -65,7 +65,7 @@ func (c *MoelCrawler) FetchPosts() ([]Post, error) {
 		if resp.StatusCode != http.StatusOK {
 			resp.Body.Close()
 			if attempt < maxAttempts && resp.StatusCode >= 500 {
-				log.Printf("[moel] HTTP %d (attempt %d/%d) — retrying", resp.StatusCode, attempt, maxAttempts)
+				log.Printf("[moel] HTTP %d (attempt %d/%d), retrying", resp.StatusCode, attempt, maxAttempts)
 				time.Sleep(time.Duration(attempt) * 2 * time.Second)
 				continue
 			}

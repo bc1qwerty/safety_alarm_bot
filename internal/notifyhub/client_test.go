@@ -46,6 +46,6 @@ func TestLogPushSurfacesHTTPError(t *testing.T) {
 	t.Setenv("NOTIFICATION_SECRET", "s")
 
 	if err := LogPush("src", "info", "m", ""); err == nil {
-		t.Error("HTTP 400 이 무음으로 넘어갔다 — 상태코드를 봐야 한다")
+		t.Error("HTTP 400 이 무음으로 넘어갔다. 상태코드를 봐야 한다")
 	}
 }

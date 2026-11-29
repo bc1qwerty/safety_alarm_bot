@@ -15,7 +15,7 @@ import (
 // itself, and turning those into photo posts would change how an
 // unrelated source reads in the channel.
 var imageSources = map[string]bool{
-	"kosha_accident": true, // 중대재해 사이렌 — the poster IS the alert
+	"kosha_accident": true, // 중대재해 사이렌, the poster IS the alert
 }
 
 // imageExt maps a sniffed content type to the filename extension the
@@ -83,7 +83,7 @@ func (a *CrawlerAdapter) Fetch(ctx context.Context) ([]core.Item, error) {
 			Content:  p.Title, // Summary is the title for these alerts
 			Category: p.Source,
 		}
-		// 중대재해 사이렌 ships its poster inline as a base64 image — there
+		// 중대재해 사이렌 ships its poster inline as a base64 image, there
 		// is no public URL for Telegram to fetch, so the bytes have to
 		// ride along and be uploaded.
 		if imageSources[prefix] && len(p.ImageData) > 0 {
@@ -97,7 +97,7 @@ func (a *CrawlerAdapter) Fetch(ctx context.Context) ([]core.Item, error) {
 		// the wrong thing to post.
 		//
 		// Until this existed the bytes were fetched and then dropped on the
-		// floor — booklet and video crawlers had been downloading files that
+		// floor, booklet and video crawlers had been downloading files that
 		// never reached the channel.
 		if len(p.FileData) > 0 {
 			item.FileData = p.FileData

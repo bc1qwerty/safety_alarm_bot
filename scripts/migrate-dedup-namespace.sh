@@ -56,7 +56,7 @@ echo "백업: $BAK"
 
 # ⚠ UPDATE 로 옮기면 (bot_key, source, item_id) PK 가 충돌할 수 있다
 #   (두 합성 네임스페이스에 같은 item_id 가 있는 경우). INSERT OR IGNORE 로 새 행을
-#   만든 뒤 옛 행을 지운다 — 그러면 충돌분은 조용히 하나로 합쳐진다.
+#   만든 뒤 옛 행을 지운다. 그러면 충돌분은 조용히 하나로 합쳐진다.
 sqlite3 "$DB" "
 BEGIN;
 INSERT OR IGNORE INTO bot_seen (bot_key, source, item_id, seen_at)
@@ -78,7 +78,7 @@ COMMIT;
 AFTER=$(sqlite3 "$DB" "SELECT COUNT(*) FROM bot_seen;")
 BEFORE=$(sqlite3 "$BAK" "SELECT COUNT(*) FROM bot_seen;")
 MERGED=$((BEFORE - AFTER))
-echo "행 수: ${BEFORE} → ${AFTER} (중복 병합 ${MERGED}건 — 두 옛 네임스페이스에 같은 아이템이 있던 경우)"
+echo "행 수: ${BEFORE} → ${AFTER} (중복 병합 ${MERGED}건, 두 옛 네임스페이스에 같은 아이템이 있던 경우)"
 
 echo "=== 적용 후 ==="
 sqlite3 "$DB" "SELECT source, COUNT(*) FROM bot_seen GROUP BY source;" | sed 's/^/  /'

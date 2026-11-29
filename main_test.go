@@ -9,7 +9,7 @@ import (
 )
 
 // sourceListLifetime 은 이 봇이 읽는 목록이 옛 글을 계속 노출하는 기간이다.
-// MOEL 공지·KOSHA 자료실은 12개월치를 그대로 보여 준다 — dedup 보존이 이보다
+// MOEL 공지·KOSHA 자료실은 12개월치를 그대로 보여 준다. dedup 보존이 이보다
 // 짧으면 목록에 남아 있는 글의 dedup 행만 먼저 사라져 재발송된다.
 const sourceListLifetime = 365 * 24 * time.Hour
 
@@ -17,7 +17,7 @@ const sourceListLifetime = 365 * 24 * time.Hour
 // 사고(정리가 194행을 지워 월간지 백호 9건 재발송)가 그대로 재현된다.
 func TestDedupRetainOutlivesSourceList(t *testing.T) {
 	if dedupRetain <= sourceListLifetime {
-		t.Fatalf("dedupRetain=%s 가 소스 목록 수명 %s 이하다 — 목록에 남아 있는 글이 재발송된다",
+		t.Fatalf("dedupRetain=%s 가 소스 목록 수명 %s 이하다. 목록에 남아 있는 글이 재발송된다",
 			dedupRetain, sourceListLifetime)
 	}
 }
@@ -58,7 +58,7 @@ func TestCleanupRetention_OldBehaviorRedispatches(t *testing.T) {
 	if seen, err := old.IsSeen(src, itemID); err != nil {
 		t.Fatalf("IsSeen: %v", err)
 	} else if seen {
-		t.Fatal("90일 보존인데도 행이 남았다 — 이 테스트가 사고를 재현하지 못한다")
+		t.Fatal("90일 보존인데도 행이 남았다. 이 테스트가 사고를 재현하지 못한다")
 	}
 
 	// 새 동작.
@@ -69,6 +69,6 @@ func TestCleanupRetention_OldBehaviorRedispatches(t *testing.T) {
 	if seen, err := fixed.IsSeen(src, itemID); err != nil {
 		t.Fatalf("IsSeen: %v", err)
 	} else if !seen {
-		t.Fatalf("dedupRetain=%s 인데 120일 전 행이 지워졌다 — 재발송된다", dedupRetain)
+		t.Fatalf("dedupRetain=%s 인데 120일 전 행이 지워졌다. 재발송된다", dedupRetain)
 	}
 }

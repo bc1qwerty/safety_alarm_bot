@@ -29,7 +29,7 @@ type Crawler interface {
 	FetchPosts() ([]Post, error)
 }
 
-// SeenFunc reports whether (siteName, postID) has already been fetched —
+// SeenFunc reports whether (siteName, postID) has already been fetched,
 // i.e. bot_seen holds the adapter's item key for it (source.ItemID).
 // 크롤러는 이것으로 dedup 이 어차피 버릴 항목의 첨부 다운로드를 건너뛴다.
 // nil 이면 "안 본 것"으로 취급한다(전부 내려받는 예전 동작).

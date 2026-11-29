@@ -121,7 +121,7 @@ func (c *KoshaEbookCrawler) parseItem(item *goquery.Selection) *Post {
 	}
 
 	// Try to download the first PDF that fits within the size limit.
-	// 이미 발송된(seen) 호는 첨부를 받지 않는다 — 목록에 남아 있는 과월호
+	// 이미 발송된(seen) 호는 첨부를 받지 않는다. 목록에 남아 있는 과월호
 	// PDF 를 매 폴 새로 내려받고 dedup 뒤에서 버리던 낭비였다.
 	if len(pdfFiles) > 0 && (c.seen == nil || !c.seen(c.Name, post.PostID)) {
 		fileBytes, fileName := c.downloadPDF(sdir, pdfFiles)
@@ -170,14 +170,14 @@ func (c *KoshaEbookCrawler) downloadPDF(sdir string, pdfFiles []string) ([]byte,
 		}
 		if resp.StatusCode != http.StatusOK {
 			resp.Body.Close()
-			log.Printf("[kosha_ebook] PDF download HTTP %d — skipping", resp.StatusCode)
+			log.Printf("[kosha_ebook] PDF download HTTP %d, skipping", resp.StatusCode)
 			continue
 		}
-		// download.jsp 는 실패 시에도 200 에러 페이지를 줄 수 있다 — HTML 이
+		// download.jsp 는 실패 시에도 200 에러 페이지를 줄 수 있다. HTML 이
 		// 그대로 'PDF' 첨부로 나가지 않게 막는다.
 		if ct := resp.Header.Get("Content-Type"); strings.HasPrefix(ct, "text/html") {
 			resp.Body.Close()
-			log.Printf("[kosha_ebook] PDF download got Content-Type %q — skipping", ct)
+			log.Printf("[kosha_ebook] PDF download got Content-Type %q, skipping", ct)
 			continue
 		}
 
