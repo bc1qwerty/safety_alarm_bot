@@ -228,6 +228,17 @@ jobs:
           BOOTSTRAP_DEDUP: ${{ (github.event.inputs.bootstrap == 'true' || steps.dedup-state.outputs.bootstrap == '1') && '1' || '' }}
         run: ./safety-alarm-bot
 
+      # 받은 원문을 남긴다(2026-11-29). 러너의 data/archive 는 실행이 끝나면 사라져, 알림으로 나간 것 말고는
+      # 되짚을 길이 없었다. 맥의 data-hub-sync 가 이 artifact 를 받아 ~/data/collect/ 에 쌓는다(사흘 안에 받아 간다).
+      - name: Upload raw archive
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: raw-archive
+          path: data/archive/**/*.jsonl
+          retention-days: 3
+          if-no-files-found: ignore
+
       # Defense in depth, main.go already runs PRAGMA wal_checkpoint on
       # exit, but if the binary ever crashes mid-poll the WAL sidecar can
       # still hold uncommitted rows. Force a TRUNCATE checkpoint so the
