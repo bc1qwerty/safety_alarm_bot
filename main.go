@@ -159,14 +159,22 @@ func main() {
 		return err == nil && ok
 	}
 
+	// 크롤러에 주는 seen 은 «첨부를 받을지» 만 가른다. 기준선 실행(BOOTSTRAP_DEDUP=1)은 보내지 않고
+	// 본 것으로만 적으므로 PDF·영상 첨부를 받을 까닭이 없다. 받으면 목록 전체의 첨부를 내려받다
+	// 5분 runTimeout 에 걸린다(2026-12-01, kosha 를 GHA 에서 맥으로 옮기며 처음 돌릴 때).
+	crawlerSeen := seen
+	if os.Getenv("BOOTSTRAP_DEDUP") == "1" {
+		crawlerSeen = func(string, string) bool { return true }
+	}
+
 	// Apply ONLY/SKIP filter to the crawler list before adapting.
 	allCrawlers := []crawler.Crawler{
 		crawler.NewKoshaNoticeCrawler(),
 		crawler.NewKoshaAccidentCrawler(),
-		crawler.NewKoshaArchiveCrawler("ops", seen),
-		crawler.NewKoshaArchiveCrawler("video", seen),
-		crawler.NewKoshaArchiveCrawler("booklet", seen),
-		crawler.NewKoshaEbookCrawler(seen),
+		crawler.NewKoshaArchiveCrawler("ops", crawlerSeen),
+		crawler.NewKoshaArchiveCrawler("video", crawlerSeen),
+		crawler.NewKoshaArchiveCrawler("booklet", crawlerSeen),
+		crawler.NewKoshaEbookCrawler(crawlerSeen),
 		crawler.NewMoelCrawler(),
 	}
 	var crawlers []crawler.Crawler
