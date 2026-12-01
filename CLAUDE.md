@@ -20,7 +20,7 @@ internal/
   config/                      # Env config (Telegram, Band tokens, data paths)
   crawler/
     moel.go                    # 고용노동부 notice crawler
-    kosha_notice.go            # KOSHA notice crawler
+    kosha_notice.go            # KOSHA board crawler: 공지사항(kosha), 보도자료(kosha_press, 2026-12-01)
     kosha_accident.go          # KOSHA accident report crawler (with images, chromedp)
     kosha_archive.go           # KOSHA archive crawler (OPS/booklet/video)
     kosha_ebook.go             # KOSHA eBook crawler (PDF downloads)

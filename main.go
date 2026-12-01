@@ -170,6 +170,7 @@ func main() {
 	// Apply ONLY/SKIP filter to the crawler list before adapting.
 	allCrawlers := []crawler.Crawler{
 		crawler.NewKoshaNoticeCrawler(),
+		crawler.NewKoshaPressCrawler(),
 		crawler.NewKoshaAccidentCrawler(),
 		crawler.NewKoshaArchiveCrawler("ops", crawlerSeen),
 		crawler.NewKoshaArchiveCrawler("video", crawlerSeen),

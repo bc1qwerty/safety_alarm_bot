@@ -20,6 +20,10 @@ const (
 
 	// koshaBbsID is the board id of 대표홈페이지 공지사항.
 	koshaBbsID = "B2025021400001"
+	// 보도자료 게시판(2026-12-01 더함). 공지사항과 같은 stdtboard API, 게시판 번호만 다르다.
+	koshaPressBbsID     = "B2025021400010"
+	koshaPressDetailURL = "https://www.kosha.or.kr/notification/release/press-release?bbsId=" + koshaPressBbsID + "&pstNo="
+	koshaPressSource    = "안전보건공단 보도자료"
 	// koshaProcessURL is the stdtboard JSON API behind the kosha24 Vue SPA.
 	// In 2026-05 KOSHA replaced the server-rendered notice board with a Vue
 	// single-page app: the old `.tboard_list_row` DOM and the `koshaTboard`
@@ -36,13 +40,19 @@ const (
 // URL-encoded value of the _JSON form field; FetchPosts replicates that encoding.
 const koshaListReqTemplate = `{"common":{"frontInfo":{"viewId":"","menuId":"","siteId":""},"frontAuthKey":"","auth":{},"securityInfo":{},"data":{"pagingInfo":null,"whereId":null,"tboard":{"systemCd":"50","channel":"web","bbsId":"%s","bbsGrpId":"","serviceId":"basicAccess"}}},"service":{"info":{"id":"","type":""},"data":{"searchDefaultCndGrid":[{"orPstNm":"","orPstCn":"","curPageCo":1,"recodePageCo":10,"rowsPerPage":10,"pstSeCd":"1200001","atcflCntSrchYn":"Y","artclNoList":[],"pstNoOrder":"Y","isDesc":"Y","sortType":"01","sortOrder":"1","isAddPstCn":"N"}],"searchArtclCndGrid":[]}}}`
 
-// KoshaNoticeCrawler crawls 안전보건공단 notices via the stdtboard JSON API.
+// KoshaNoticeCrawler crawls a 안전보건공단 board (공지사항, 보도자료) via the stdtboard JSON API.
 type KoshaNoticeCrawler struct {
 	BaseCrawler
+	bbsID, source, detailURL string
 }
 
 func NewKoshaNoticeCrawler() *KoshaNoticeCrawler {
-	return &KoshaNoticeCrawler{BaseCrawler{Name: "kosha"}}
+	return &KoshaNoticeCrawler{BaseCrawler{Name: "kosha"}, koshaBbsID, koshaSource, koshaDetailURL}
+}
+
+// NewKoshaPressCrawler crawls 안전보건공단 보도자료.
+func NewKoshaPressCrawler() *KoshaNoticeCrawler {
+	return &KoshaNoticeCrawler{BaseCrawler{Name: "kosha_press"}, koshaPressBbsID, koshaPressSource, koshaPressDetailURL}
 }
 
 // koshaProcessResp is the process.do JSON envelope (only the fields we consume).
@@ -76,7 +86,7 @@ type koshaBbsPstItem struct {
 }
 
 func (c *KoshaNoticeCrawler) FetchPosts() ([]Post, error) {
-	jsonBody := fmt.Sprintf(koshaListReqTemplate, koshaBbsID)
+	jsonBody := fmt.Sprintf(koshaListReqTemplate, c.bbsID)
 	// The SPA sends `_JSON=encodeURIComponent(json)`; form encoding then
 	// escapes it a second time, so the value on the wire is double-encoded.
 	form := url.Values{}
@@ -86,10 +96,10 @@ func (c *KoshaNoticeCrawler) FetchPosts() ([]Post, error) {
 	client := &http.Client{Timeout: 20 * time.Second}
 	// POST: doWithRetry rebuilds the request each attempt so strings.NewReader
 	// gets a fresh (un-consumed) body reader on every retry.
-	resp, err := doWithRetry(client, "[kosha]", func() (*http.Request, error) {
+	resp, err := doWithRetry(client, "["+c.Name+"]", func() (*http.Request, error) {
 		req, err := http.NewRequest(http.MethodPost, koshaProcessURL, strings.NewReader(encoded))
 		if err != nil {
-			return nil, fmt.Errorf("[kosha] build request: %w", err)
+			return nil, fmt.Errorf("[%s] build request: %w", c.Name, err)
 		}
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
 		req.Header.Set("User-Agent", koshaUserAgent)
@@ -97,27 +107,27 @@ func (c *KoshaNoticeCrawler) FetchPosts() ([]Post, error) {
 		return req, nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("[kosha] process.do request: %w", err)
+		return nil, fmt.Errorf("[%s] process.do request: %w", c.Name, err)
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("[kosha] read response: %w", err)
+		return nil, fmt.Errorf("[%s] read response: %w", c.Name, err)
 	}
 
 	var pr koshaProcessResp
 	if err := json.Unmarshal(body, &pr); err != nil {
-		return nil, fmt.Errorf("[kosha] response parse: %w", err)
+		return nil, fmt.Errorf("[%s] response parse: %w", c.Name, err)
 	}
 	if pr.Code != 0 {
-		return nil, fmt.Errorf("[kosha] process.do code=%d msg=%q", pr.Code, pr.Message)
+		return nil, fmt.Errorf("[%s] process.do code=%d msg=%q", c.Name, pr.Code, pr.Message)
 	}
 
 	posts := buildKoshaPosts(pr.Response.PstNoGrid, pr.Response.BbsPstGrid,
-		pr.Response.TotalNormalCnt, koshaSource, koshaDetailURL)
-	log.Printf("[kosha] %d posts emitted (%d pstNoGrid, %d bbsPstGrid, totalNormal=%d)",
-		len(posts), len(pr.Response.PstNoGrid), len(pr.Response.BbsPstGrid), pr.Response.TotalNormalCnt)
+		pr.Response.TotalNormalCnt, c.source, c.detailURL)
+	log.Printf("[%s] %d posts emitted (%d pstNoGrid, %d bbsPstGrid, totalNormal=%d)",
+		c.Name, len(posts), len(pr.Response.PstNoGrid), len(pr.Response.BbsPstGrid), pr.Response.TotalNormalCnt)
 	return posts, nil
 }
 
