@@ -13,6 +13,7 @@ import (
 	"github.com/bc1qwerty/safety-alarm-bot/internal/config"
 	"github.com/bc1qwerty/safety-alarm-bot/internal/crawler"
 	"github.com/bc1qwerty/safety-alarm-bot/internal/notifyhub"
+	"github.com/bc1qwerty/safety-alarm-bot/internal/sendrule"
 	"github.com/bc1qwerty/safety-alarm-bot/internal/source"
 	"github.com/bc1qwerty/txid-bot-framework/pkg/bot"
 	"github.com/bc1qwerty/txid-bot-framework/pkg/core"
@@ -240,6 +241,18 @@ func main() {
 		RetainDuration:    dedupRetain,
 		ArchiveRetainDays: 30,
 		BootstrapMode:     os.Getenv("BOOTSTRAP_DEDUP") == "1",
+		// 모은 것은 전부 원문 보관·알림 허브로 가고(아래 OnNewItem), 텔레그램·밴드로는 sendrule 을 통과한 것만 간다.
+		// 걸러진 것은 보내지 않은 채 seen 이 된다(다음 폴에 다시 오지 않는다). SAFETY_ALARM_SEND_ALL=1 이면 거르지 않는다.
+		ItemFilter: func(ctx context.Context, sub store.Subscription, item core.Item) bool {
+			if os.Getenv("SAFETY_ALARM_SEND_ALL") == "1" {
+				return true
+			}
+			ok, why := sendrule.Allow(item.Category, item.Title)
+			if !ok {
+				log.Printf("[sendrule] 보내지 않음(%s): [%s] %s", why, item.Category, item.Title)
+			}
+			return ok
+		},
 		OnNewItem: func(ctx context.Context, item core.Item) error {
 			return notifyhub.Push(notifyhub.Payload{
 				ChannelID: hubChannel,
